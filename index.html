@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Кето план">
+<title>Кето план</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0f0e0c; --s1:#1a1815; --s2:#222018; --s3:#2a2720;
+  --b1:#2e2b24; --b2:#3a3630; --b3:#4a4640;
+  --t1:#f0ead8; --t2:#9a9080; --t3:#5a5448; --t4:#3a3630;
+  --gold:#c9a84c; --gold-s:#2a2416; --gold-m:#7a6228;
+  --green:#5a8a5a; --green-s:#162016;
+  --red:#c05050; --red-s:#2a1212;
+  --blue:#4a7a9a; --amber:#c87832;
+  --radius:12px; --radius-sm:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t1);display:flex;flex-direction:column;}
+
+/* SCROLLABLE AREA */
+.app{display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+.header{flex-shrink:0;background:var(--s1);border-bottom:1px solid var(--b1);padding:14px 16px 10px;z-index:50;}
+.macros-bar{flex-shrink:0;background:var(--s1);border-bottom:1px solid var(--b1);padding:10px 16px;z-index:50;}
+.scroll-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 110px;}
+.bottom-bar{flex-shrink:0;position:fixed;bottom:0;left:0;right:0;background:var(--s1);border-top:1px solid var(--b1);padding:10px 16px 22px;z-index:50;}
+
+/* HEADER */
+.h-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.h-title{font-family:'Cormorant Garamond',serif;font-size:26px;color:var(--t1);line-height:1;}
+.h-sub{font-size:11px;color:var(--t2);margin-top:2px;}
+.kcal-setting{display:flex;align-items:center;gap:6px;}
+.kcal-lbl{font-size:11px;color:var(--t3);}
+.kcal-inp{font-family:'DM Sans',sans-serif;font-size:16px;font-weight:600;color:var(--gold);background:var(--gold-s);border:1px solid var(--gold-m);border-radius:6px;padding:4px 8px;width:72px;text-align:center;outline:none;}
+.day-row{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;}
+.day-row::-webkit-scrollbar{display:none;}
+.day-btn{flex-shrink:0;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;padding:5px 12px;border-radius:6px;border:1px solid var(--b1);background:transparent;color:var(--t2);cursor:pointer;transition:all .15s;position:relative;}
+.day-btn.active{background:var(--gold);color:#0f0e0c;border-color:var(--gold);font-weight:600;}
+.day-btn.training::after{content:"⚡";position:absolute;top:-5px;right:-3px;font-size:9px;}
+
+/* MACROS */
+.kcal-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+.kcal-big{font-family:'Cormorant Garamond',serif;font-size:28px;color:var(--t1);line-height:1;}
+.kcal-of{font-size:11px;color:var(--t2);}
+.bar-track{height:4px;background:var(--b1);border-radius:2px;overflow:hidden;margin-bottom:8px;}
+.bar-fill{height:100%;border-radius:2px;background:var(--gold);transition:width .4s;}
+.bar-fill.over{background:var(--red);}
+.m3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.mc{background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:8px 10px;}
+.mc-lbl{font-size:9px;color:var(--t3);font-weight:600;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px;}
+.mc-v{font-size:16px;font-weight:600;line-height:1;}
+.mc-v.p{color:var(--blue);}
+.mc-v.f{color:var(--gold);}
+.mc-v.c{color:var(--green);}
+.mc-t{font-size:9px;color:var(--t3);margin-top:1px;}
+.mc-b{height:2px;background:var(--b1);border-radius:1px;margin-top:5px;overflow:hidden;}
+.mc-bf{height:100%;border-radius:1px;transition:width .3s;}
+.mc-bf.p{background:var(--blue);}
+.mc-bf.f{background:var(--gold);}
+.mc-bf.c{background:var(--green);}
+.mc-bf.over{background:var(--red);}
+
+/* SECTION */
+.slbl{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.1em;margin:16px 0 8px;}
+
+/* MEAL SLOT */
+.meal{background:var(--s1);border:1px solid var(--b1);border-radius:var(--radius);margin-bottom:8px;overflow:hidden;}
+.meal-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;user-select:none;}
+.meal-left{display:flex;align-items:center;gap:10px;min-width:0;}
+.meal-ico{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;border:1px solid var(--b1);}
+.meal-info{min-width:0;}
+.meal-type{font-size:10px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:1px;}
+.meal-chosen{font-size:13px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:175px;}
+.meal-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.meal-kcal{font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--gold);}
+.meal-adj{font-size:10px;color:var(--amber);margin-top:1px;text-align:right;}
+.chev{color:var(--t3);font-size:11px;transition:transform .2s;display:inline-block;margin-left:4px;}
+.chev.open{transform:rotate(180deg);}
+
+/* ADJUSTED BADGE */
+.adj-banner{background:var(--amber);color:#0f0e0c;font-size:11px;font-weight:600;padding:5px 14px;display:flex;justify-content:space-between;align-items:center;}
+
+/* OPTIONS */
+.opts{display:none;border-top:1px solid var(--b1);padding:8px;}
+.opts.open{display:block;}
+.opt{border:1px solid var(--b1);border-radius:10px;padding:11px 13px;margin-bottom:6px;cursor:pointer;transition:border-color .15s,background .15s;}
+.opt:last-child{margin-bottom:0;}
+.opt.sel{border-color:var(--gold);background:var(--gold-s);}
+.opt.custom-opt{border-color:var(--blue);background:var(--blue-s,#101e28);}
+.opt.custom-opt.sel{border-color:var(--gold);background:var(--gold-s);}
+.opt-h{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:3px;}
+.opt-n{font-size:13px;font-weight:600;color:var(--t1);line-height:1.3;padding-right:8px;}
+.opt-k{font-family:'Cormorant Garamond',serif;font-size:17px;color:var(--gold);white-space:nowrap;}
+.opt-d{font-size:12px;color:var(--t2);line-height:1.6;margin-bottom:4px;}
+.opt-raw{font-size:11px;color:var(--t3);font-style:italic;margin-bottom:5px;}
+.opt-m{display:flex;gap:10px;}
+.om{font-size:11px;color:var(--t3);}
+.om b{color:var(--t2);font-weight:600;}
+.add-custom-btn{width:100%;margin-top:6px;padding:10px;border-radius:10px;border:1px dashed var(--blue);background:transparent;color:var(--blue);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;}
+
+/* EXTRA */
+.extra-box{background:var(--s1);border:1px solid var(--b1);border-radius:var(--radius);padding:13px;margin-bottom:8px;}
+.extra-h{font-size:13px;font-weight:600;color:var(--t1);margin-bottom:8px;}
+.elabels{display:grid;grid-template-columns:1fr 52px 38px 38px 38px 32px;gap:4px;margin-bottom:3px;}
+.elbl{font-size:9px;color:var(--t3);font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
+.egrid{display:grid;grid-template-columns:1fr 52px 38px 38px 38px 32px;gap:4px;margin-bottom:8px;align-items:center;}
+.ei{font-family:'DM Sans',sans-serif;font-size:13px;padding:8px 8px;border:1px solid var(--b1);border-radius:8px;background:var(--s2);color:var(--t1);outline:none;width:100%;}
+.ei:focus{border-color:var(--gold);}
+.ei::placeholder{color:var(--t3);font-size:11px;}
+.ebtn{font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;padding:8px;border-radius:8px;border:none;background:var(--gold);color:#0f0e0c;cursor:pointer;width:100%;}
+.qrow{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;}
+.qchip{font-size:11px;font-weight:500;padding:4px 9px;border-radius:20px;border:1px solid var(--b1);background:var(--s2);color:var(--t2);cursor:pointer;white-space:nowrap;}
+.elog{border-top:1px solid var(--b1);padding-top:8px;}
+.elog-i{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--b1);}
+.elog-i:last-child{border-bottom:none;}
+.elog-n{font-size:13px;color:var(--t1);}
+.elog-m{font-size:10px;color:var(--t3);margin-top:1px;}
+.elog-r{display:flex;align-items:center;gap:6px;}
+.elog-k{color:var(--red);font-weight:600;font-size:13px;}
+.edel{background:none;border:none;color:var(--t3);cursor:pointer;font-size:17px;padding:2px 4px;}
+
+/* SHOPPING */
+.shop-box{background:var(--s1);border:1px solid var(--b1);border-radius:var(--radius);padding:13px;margin-bottom:8px;}
+.shop-t{font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--t1);margin-bottom:3px;display:flex;align-items:center;gap:8px;}
+.shop-badge{font-family:'DM Sans',sans-serif;font-size:10px;font-weight:600;background:var(--green-s);color:var(--green);padding:2px 7px;border-radius:4px;}
+.shop-hint{font-size:11px;color:var(--t3);margin-bottom:10px;}
+.shop-cat{margin-bottom:10px;}
+.shop-cat-n{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;padding-bottom:3px;border-bottom:1px solid var(--b1);}
+.shop-item{display:flex;justify-content:space-between;padding:4px 0;}
+.shop-in{font-size:13px;color:var(--t1);}
+.shop-iq{font-size:12px;color:var(--gold);font-weight:500;}
+.shop-empty{font-size:13px;color:var(--t3);text-align:center;padding:14px 0;}
+
+/* TIP */
+.tip{background:var(--gold-s);border:1px solid var(--gold-m);border-radius:10px;padding:10px 13px;margin-bottom:10px;font-size:12px;color:var(--t2);line-height:1.6;}
+.tip b{color:var(--gold);}
+
+/* BOTTOM */
+.bot-inner{display:flex;justify-content:space-between;align-items:center;}
+.bot-lbl{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;}
+.bot-k{font-family:'Cormorant Garamond',serif;font-size:26px;color:var(--t1);line-height:1;}
+.bot-k.over{color:var(--red);}
+.bot-r{font-size:11px;margin-top:2px;}
+.bot-r.ok{color:var(--green);}
+.bot-r.over{color:var(--red);}
+.reset-btn{font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;padding:8px 13px;border-radius:8px;border:1px solid var(--b1);background:transparent;color:var(--t2);cursor:pointer;}
+
+/* TRAINING NOTE */
+.train-note{background:var(--gold-s);border:1px solid var(--gold-m);border-radius:10px;padding:9px 13px;margin-bottom:8px;font-size:12px;color:var(--gold);}
+
+/* TOAST */
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-70px);background:var(--gold);color:#0f0e0c;font-size:13px;font-weight:600;padding:9px 16px;border-radius:20px;z-index:999;transition:transform .3s;white-space:nowrap;pointer-events:none;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;align-items:flex-end;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:var(--s1);border-radius:16px 16px 0 0;border-top:1px solid var(--b2);width:100%;max-height:92vh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 12px;border-bottom:1px solid var(--b1);flex-shrink:0;}
+.modal-title{font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--t1);}
+.modal-close{background:none;border:none;color:var(--t2);font-size:22px;cursor:pointer;padding:4px 8px;}
+.modal-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 24px;}
+.modal-foot{flex-shrink:0;padding:12px 16px;border-top:1px solid var(--b1);}
+
+/* CUSTOM DISH FORM */
+.field-lbl{font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;margin-top:12px;}
+.field-lbl:first-child{margin-top:0;}
+.finp{font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;border:1px solid var(--b1);border-radius:8px;background:var(--s2);color:var(--t1);outline:none;width:100%;}
+.finp:focus{border-color:var(--gold);}
+.meal-select{font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;border:1px solid var(--b1);border-radius:8px;background:var(--s2);color:var(--t1);outline:none;width:100%;appearance:none;}
+.meal-select:focus{border-color:var(--gold);}
+
+/* INGREDIENT SEARCH */
+.ing-search-wrap{position:relative;}
+.ing-search{font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;border:1px solid var(--b1);border-radius:8px;background:var(--s2);color:var(--t1);outline:none;width:100%;}
+.ing-search:focus{border-color:var(--gold);}
+.ing-dropdown{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--s3);border:1px solid var(--b2);border-radius:8px;z-index:10;max-height:200px;overflow-y:auto;}
+.ing-opt{padding:9px 12px;font-size:13px;color:var(--t1);cursor:pointer;border-bottom:1px solid var(--b1);}
+.ing-opt:last-child{border-bottom:none;}
+.ing-opt:active{background:var(--s2);}
+.ing-macros{font-size:10px;color:var(--t3);margin-top:1px;}
+
+/* SELECTED INGREDIENTS */
+.ing-list{margin-top:8px;}
+.ing-item{display:grid;grid-template-columns:1fr 70px 28px;gap:6px;align-items:center;margin-bottom:6px;}
+.ing-name{font-size:13px;color:var(--t1);}
+.ing-gram{font-family:'DM Sans',sans-serif;font-size:13px;padding:6px 8px;border:1px solid var(--b1);border-radius:6px;background:var(--s2);color:var(--t1);outline:none;width:100%;text-align:center;}
+.ing-gram:focus{border-color:var(--gold);}
+.ing-del{background:none;border:none;color:var(--t3);font-size:17px;cursor:pointer;}
+
+/* CALC PREVIEW */
+.calc-preview{background:var(--s2);border-radius:8px;padding:10px 12px;margin-top:10px;display:flex;gap:14px;}
+.cp-item{text-align:center;}
+.cp-lbl{font-size:9px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;}
+.cp-val{font-size:15px;font-weight:600;margin-top:1px;}
+.cp-val.k{color:var(--gold);}
+.cp-val.p{color:var(--blue);}
+.cp-val.f{color:var(--amber);}
+.cp-val.c{color:var(--green);}
+
+.save-btn{width:100%;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;padding:13px;border-radius:10px;border:none;background:var(--gold);color:#0f0e0c;cursor:pointer;}
+.save-btn:disabled{opacity:.4;cursor:not-allowed;}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- CUSTOM DISH MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Своё блюдо</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot">
+      <button class="save-btn" id="save-btn" onclick="saveCustomDish()">Сохранить блюдо</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <div class="header">
+    <div class="h-top">
+      <div>
+        <div class="h-title">Кето план</div>
+        <div class="h-sub" id="hdate"></div>
+      </div>
+      <div class="kcal-setting">
+        <div class="kcal-lbl">Лимит ккал</div>
+        <input class="kcal-inp" id="kcal-limit" type="number" value="1500" min="800" max="3000" onchange="onLimitChange()">
+      </div>
+    </div>
+    <div class="day-row" id="day-row"></div>
+  </div>
+
+  <div class="macros-bar">
+    <div class="kcal-row">
+      <div class="kcal-big"><span id="kn">0</span> <span style="font-size:16px;color:var(--t2)">ккал</span></div>
+      <div class="kcal-of">из <span id="klimit-show">1500</span></div>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="kbar" style="width:0%"></div></div>
+    <div class="m3">
+      <div class="mc"><div class="mc-lbl">Белок</div><div class="mc-v p"><span id="pn">0</span><span style="font-size:11px;color:var(--t3)"> г</span></div><div class="mc-t">цель <span id="pt">120</span> г</div><div class="mc-b"><div class="mc-bf p" id="pb" style="width:0%"></div></div></div>
+      <div class="mc"><div class="mc-lbl">Жиры</div><div class="mc-v f"><span id="fn">0</span><span style="font-size:11px;color:var(--t3)"> г</span></div><div class="mc-t">цель <span id="ft">100</span> г</div><div class="mc-b"><div class="mc-bf f" id="fb" style="width:0%"></div></div></div>
+      <div class="mc"><div class="mc-lbl">Углеводы</div><div class="mc-v c"><span id="cn">0</span><span style="font-size:11px;color:var(--t3)"> г</span></div><div class="mc-t">лимит <span id="ct">50</span> г</div><div class="mc-b"><div class="mc-bf c" id="cb" style="width:0%"></div></div></div>
+    </div>
+  </div>
+
+  <div class="scroll-body" id="scroll-body"></div>
+
+  <div class="bottom-bar">
+    <div class="bot-inner">
+      <div>
+        <div class="bot-lbl">Съедено</div>
+        <div class="bot-k" id="botk">0 ккал</div>
+        <div class="bot-r ok" id="botr">осталось 1500 ккал</div>
+      </div>
+      <button class="reset-btn" onclick="resetDay()">Сбросить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── FOOD DATABASE (кето продукты, ккал/100г) ────────────────────────────────
+const FOOD_DB = [
+  // Рыба
+  {n:"Лосось",cat:"Рыба",k:208,p:20,f:13,c:0},
+  {n:"Семга",cat:"Рыба",k:210,p:20,f:14,c:0},
+  {n:"Скумбрия",cat:"Рыба",k:262,p:18,f:20,c:0},
+  {n:"Тунец (консервы в собст. соку)",cat:"Рыба",k:96,p:22,f:1,c:0},
+  {n:"Тунец свежий",cat:"Рыба",k:144,p:23,f:5,c:0},
+  {n:"Лосось слабосолёный",cat:"Рыба",k:202,p:22,f:12,c:0},
+  {n:"Сельдь",cat:"Рыба",k:217,p:18,f:16,c:0},
+  {n:"Сардины консервы",cat:"Рыба",k:208,p:25,f:11,c:0},
+  {n:"Дорадо",cat:"Рыба",k:96,p:20,f:2,c:0},
+  {n:"Окунь морской",cat:"Рыба",k:103,p:19,f:3,c:0},
+  {n:"Треска",cat:"Рыба",k:82,p:18,f:1,c:0},
+  // Мясо
+  {n:"Куриная грудка",cat:"Мясо",k:165,p:31,f:4,c:0},
+  {n:"Куриная грудка су-вид",cat:"Мясо",k:155,p:31,f:3,c:0},
+  {n:"Куриное бедро без кожи",cat:"Мясо",k:185,p:25,f:9,c:0},
+  {n:"Индейка грудка",cat:"Мясо",k:157,p:30,f:4,c:0},
+  {n:"Индейка бедро",cat:"Мясо",k:185,p:27,f:8,c:0},
+  {n:"Ветчина индейки",cat:"Мясо",k:135,p:22,f:5,c:1},
+  {n:"Говяжий фарш 20%",cat:"Мясо",k:254,p:17,f:20,c:0},
+  {n:"Говяжий стейк",cat:"Мясо",k:242,p:26,f:15,c:0},
+  {n:"Бекон",cat:"Мясо",k:541,p:37,f:42,c:1},
+  // Яйца
+  {n:"Яйцо куриное",cat:"Яйца",k:155,p:13,f:11,c:1},
+  {n:"Яйцо перепелиное",cat:"Яйца",k:168,p:13,f:12,c:1},
+  // Сыры
+  {n:"Халуми",cat:"Сыры",k:316,p:22,f:25,c:1},
+  {n:"Пармезан",cat:"Сыры",k:431,p:38,f:29,c:4},
+  {n:"Чеддер",cat:"Сыры",k:402,p:25,f:33,c:1},
+  {n:"Моцарелла",cat:"Сыры",k:280,p:22,f:22,c:2},
+  {n:"Фета",cat:"Сыры",k:264,p:14,f:21,c:4},
+  {n:"Гауда",cat:"Сыры",k:356,p:25,f:28,c:2},
+  {n:"Бри",cat:"Сыры",k:334,p:21,f:28,c:0},
+  {n:"Камамбер",cat:"Сыры",k:300,p:20,f:24,c:0},
+  {n:"Рикотта",cat:"Сыры",k:174,p:11,f:13,c:3},
+  {n:"Маскарпоне",cat:"Сыры",k:429,p:7,f:44,c:4},
+  {n:"Козий сыр",cat:"Сыры",k:364,p:22,f:30,c:2},
+  {n:"Сливочный сыр",cat:"Сыры",k:342,p:6,f:34,c:4},
+  // Молочное
+  {n:"Творог 5%",cat:"Молочное",k:121,p:17,f:5,c:3},
+  {n:"Греческий йогурт 2%",cat:"Молочное",k:73,p:10,f:2,c:5},
+  {n:"Сметана 20%",cat:"Молочное",k:206,p:3,f:20,c:4},
+  {n:"Сметана 10%",cat:"Молочное",k:115,p:3,f:10,c:4},
+  {n:"Сливки 33%",cat:"Молочное",k:322,p:3,f:33,c:3},
+  {n:"Сливки 20%",cat:"Молочное",k:205,p:3,f:20,c:4},
+  {n:"Безлактозное молоко 2.5%",cat:"Молочное",k:54,p:3,f:3,c:5},
+  // Масла и жиры
+  {n:"Оливковое масло",cat:"Масла",k:884,p:0,f:100,c:0},
+  {n:"Сливочное масло",cat:"Масла",k:717,p:1,f:81,c:1},
+  {n:"МСТ-масло",cat:"Масла",k:860,p:0,f:100,c:0},
+  {n:"Кокосовое масло",cat:"Масла",k:862,p:0,f:100,c:0},
+  {n:"Кунжутное масло",cat:"Масла",k:884,p:0,f:100,c:0},
+  {n:"Авокадо масло",cat:"Масла",k:884,p:0,f:100,c:0},
+  {n:"Тахини",cat:"Масла",k:595,p:17,f:54,c:21},
+  // Авокадо
+  {n:"Авокадо",cat:"Овощи",k:160,p:2,f:15,c:9},
+  // Овощи (кето)
+  {n:"Шпинат",cat:"Овощи",k:23,p:3,f:0,c:4},
+  {n:"Руккола",cat:"Овощи",k:25,p:3,f:1,c:4},
+  {n:"Пекинская капуста",cat:"Овощи",k:16,p:1,f:0,c:3},
+  {n:"Огурец",cat:"Овощи",k:15,p:1,f:0,c:4},
+  {n:"Помидор",cat:"Овощи",k:18,p:1,f:0,c:4},
+  {n:"Помидоры черри",cat:"Овощи",k:18,p:1,f:0,c:4},
+  {n:"Перец сладкий",cat:"Овощи",k:31,p:1,f:0,c:7},
+  {n:"Цукини / кабачок",cat:"Овощи",k:17,p:1,f:0,c:4},
+  {n:"Брокколи",cat:"Овощи",k:34,p:3,f:0,c:7},
+  {n:"Цветная капуста",cat:"Овощи",k:25,p:2,f:0,c:5},
+  {n:"Капуста белокочанная",cat:"Овощи",k:27,p:2,f:0,c:6},
+  {n:"Квашеная капуста",cat:"Овощи",k:19,p:1,f:0,c:4},
+  {n:"Грибы шампиньоны",cat:"Овощи",k:22,p:3,f:0,c:3},
+  {n:"Сельдерей стебель",cat:"Овощи",k:14,p:1,f:0,c:3},
+  {n:"Лук репчатый",cat:"Овощи",k:40,p:1,f:0,c:9},
+  {n:"Чеснок",cat:"Овощи",k:149,p:6,f:1,c:33},
+  {n:"Оливки",cat:"Овощи",k:145,p:1,f:15,c:4},
+  {n:"Свёкла варёная",cat:"Овощи",k:44,p:2,f:0,c:10},
+  {n:"Морковь",cat:"Овощи",k:41,p:1,f:0,c:10},
+  // Семена и орехи
+  {n:"Семена чиа",cat:"Семена/орехи",k:486,p:17,f:31,c:42},
+  {n:"Семена льна",cat:"Семена/орехи",k:534,p:18,f:42,c:29},
+  {n:"Тыквенные семечки",cat:"Семена/орехи",k:559,p:30,f:49,c:11},
+  {n:"Кунжут",cat:"Семена/орехи",k:573,p:18,f:50,c:23},
+  {n:"Орехи макадамия",cat:"Семена/орехи",k:718,p:8,f:76,c:14},
+  {n:"Миндаль",cat:"Семена/орехи",k:579,p:21,f:50,c:22},
+  {n:"Грецкий орех",cat:"Семена/орехи",k:654,p:15,f:65,c:14},
+  {n:"Пекан",cat:"Семена/орехи",k:691,p:9,f:72,c:14},
+  // Мука
+  {n:"Миндальная мука",cat:"Мука",k:571,p:21,f:50,c:20},
+  // Соусы
+  {n:"Соевый соус",cat:"Соусы",k:53,p:8,f:0,c:5},
+  {n:"Дижонская горчица",cat:"Соусы",k:66,p:4,f:4,c:5},
+  {n:"Лимонный сок",cat:"Соусы",k:22,p:0,f:0,c:8},
+  // Напитки
+  {n:"Экспонента 250мл (порция)",cat:"Напитки",k:150,p:30,f:1,c:6},
+];
+
+// ─── MEAL PLAN DATA ──────────────────────────────────────────────────────────
+const MEAL_KEYS = ['breakfast','snack1','lunch','snack2','dinner'];
+const MEAL_META = {
+  breakfast:{name:"Завтрак",icon:"☕",bg:"#1e1a10",share:.25},
+  snack1:   {name:"Перекус 1",icon:"🧀",bg:"#1a1810",share:.10},
+  lunch:    {name:"Обед",icon:"🐟",bg:"#101820",share:.33},
+  snack2:   {name:"Перекус 2",icon:"⚡",bg:"#1a1510",share:.10},
+  dinner:   {name:"Ужин",icon:"🌙",bg:"#101018",share:.22},
+};
+
+const PRESET_OPTIONS = {
+  breakfast:[
+    {id:"b1",name:"Кофе с МСТ + омлет с халуми",kcal:380,p:26,f:30,c:4,desc:"Кофе + МСТ 10 г + сл. масло 5 г. Омлет: 3 яйца + халуми 50 г + шпинат 60 г.",raw:"МСТ взбить в горячем кофе. Халуми жарить 1 мин."},
+    {id:"b2",name:"Кофе с МСТ + яйца + авокадо",kcal:375,p:18,f:32,c:5,desc:"Кофе + МСТ 10 г. 3 яйца + ½ авокадо + помидоры черри 60 г.",raw:""},
+    {id:"b3",name:"Лосось + яйца пашот + руккола",kcal:380,p:28,f:28,c:3,desc:"Кофе + МСТ 10 г. Лосось слабосол. 70 г + 2 яйца пашот + руккола 40 г.",raw:""},
+    {id:"b4",name:"Йогурт с семенами чиа и авокадо",kcal:370,p:22,f:26,c:12,desc:"Греч. йогурт 200 г + чиа 15 г + тыкв. семечки 15 г + МСТ 5 г + ½ авокадо.",raw:"Чиа замочить в йогурте 5 мин."},
+    {id:"b5",name:"Омлет с тремя сырами",kcal:375,p:28,f:28,c:4,desc:"3 яйца + пармезан 20 г + моцарелла 30 г + чеддер 20 г + 1 ч.л. сл. масла. Кофе с МСТ.",raw:""},
+    {id:"b6",name:"Творог с семенами и авокадо",kcal:370,p:24,f:28,c:10,desc:"Творог 5% 150 г + семена льна 10 г + тыкв. семечки 15 г + ½ авокадо. Кофе с МСТ 10 г.",raw:""},
+    {id:"b7",name:"Яйца су-вид с халуми и рукколой",kcal:380,p:28,f:30,c:3,desc:"2 яйца пашот + халуми 60 г жареный + руккола 50 г + 1 ч.л. масла. Кофе.",raw:"Халуми жарить без масла."},
+    {id:"b8",name:"Буллетпруф + омлет с индейкой",kcal:378,p:30,f:29,c:4,desc:"Кофе + МСТ 10 г + сл. масло 5 г (взбить). Омлет: 3 яйца + ветчина индейки 50 г + перец 50 г.",raw:""},
+    {id:"b9",name:"Скрамбл с тунцом и авокадо",kcal:372,p:28,f:28,c:4,desc:"Скрамбл из 3 яиц + тунец конс. 60 г + ½ авокадо. Кофе с МСТ.",raw:""},
+    {id:"b10",name:"Панкейки на миндальной муке",kcal:375,p:24,f:28,c:12,desc:"Миндальная мука 40 г + 2 яйца + творог 50 г. Сверху йогурт 80 г + чиа 10 г. Кофе.",raw:"Миндальная мука — углеводов в 4 раза меньше обычной."},
+    {id:"b11",name:"Яйца с пармезаном и шпинатом",kcal:370,p:26,f:29,c:4,desc:"3 яйца + пармезан 30 г + шпинат 80 г + сл. масло 8 г. Кофе с МСТ.",raw:""},
+  ],
+  snack1:[
+    {id:"s1a",name:"Сыр + огурец (+ электролиты)",kcal:150,p:10,f:12,c:3,desc:"Чеддер/гауда 40 г + огурец 120 г + морская соль.",raw:"Морская соль — электролиты на кето."},
+    {id:"s1b",name:"Авокадо с тыквенными семечками",kcal:155,p:5,f:14,c:5,desc:"½ авокадо + тыкв. семечки 20 г + соль + лимон. Источник магния.",raw:""},
+    {id:"s1c",name:"Тунец + авокадо",kcal:148,p:16,f:9,c:3,desc:"Тунец конс. 80 г + ½ авокадо + лимон.",raw:""},
+    {id:"s1d",name:"Халуми жареный + руккола",kcal:152,p:12,f:11,c:3,desc:"Халуми 50 г + руккола 50 г + 0.5 ч.л. масла.",raw:""},
+    {id:"s1e",name:"Яйца + оливки",kcal:148,p:12,f:10,c:2,desc:"2 яйца вкрутую + оливки 30 г.",raw:""},
+    {id:"s1f",name:"Йогурт с семенами",kcal:150,p:14,f:9,c:8,desc:"Греч. йогурт 150 г + лён 10 г + тыкв. семечки 10 г.",raw:""},
+    {id:"s1g",name:"Творог с оливковым маслом",kcal:148,p:16,f:9,c:4,desc:"Творог 5% 130 г + 1 ч.л. оливкового масла + морская соль.",raw:""},
+    {id:"s1h",name:"Пармезан + орехи макадамия",kcal:155,p:9,f:13,c:2,desc:"Пармезан 30 г + орехи макадамия 15 г.",raw:"Макадамия — самый кето-дружелюбный орех."},
+    {id:"s1i",name:"Пудинг из чиа",kcal:148,p:8,f:9,c:10,desc:"Чиа 25 г + молоко 100 мл — настоять 20 мин.",raw:"Готовить с вечера."},
+    {id:"s1j",name:"Моцарелла + помидоры черри",kcal:150,p:12,f:11,c:4,desc:"Моцарелла мини 60 г + черри 80 г + базилик + 0.5 ч.л. масла.",raw:""},
+  ],
+  lunch:[
+    {id:"l1",name:"Лосось + авокадо + салат",kcal:500,p:44,f:32,c:10,desc:"Лосось 160 г. Руккола 80 г + черри 100 г + огурец 100 г + ½ авокадо + пармезан 20 г + 2 ч.л. масла.",raw:"Лосось сырой 200 г → 15 мин 200°."},
+    {id:"l2",name:"Куриная грудка су-вид + халуми",kcal:498,p:48,f:28,c:10,desc:"Грудка 170 г + халуми 50 г жареный. Руккола 80 г + огурец 100 г + помидор 80 г + 1.5 ч.л. масла.",raw:"Грудка сырая 220 г → су-вид 65° 1ч или 25 мин в духовке."},
+    {id:"l3",name:"Индейка + яйца + салат",kcal:500,p:50,f:26,c:8,desc:"Индейка 170 г + 2 яйца. Пекинская капуста 100 г + огурец 100 г + ½ авокадо + 1.5 ч.л. масла.",raw:"Индейка сырая 215 г → 25 мин 180°."},
+    {id:"l4",name:"Нисуаз с тунцом",kcal:495,p:46,f:28,c:10,desc:"Тунец конс. 160 г + 2 яйца + руккола 80 г + черри 100 г + оливки 30 г + перец 80 г + 2 ч.л. масла.",raw:""},
+    {id:"l5",name:"Скумбрия + авокадо + зелень",kcal:500,p:40,f:34,c:8,desc:"Скумбрия 150 г. ½ авокадо. Руккола 80 г + огурец 100 г + помидор 80 г + семечки 15 г + 1.5 ч.л. масла.",raw:"Скумбрия сырая 190 г → 20 мин 180°."},
+    {id:"l6",name:"Говядина + брокколи + пармезан",kcal:502,p:48,f:28,c:12,desc:"Говядина 180 г. Брокколи 150 г + пармезан 25 г + сл. масло 8 г + чеснок.",raw:"Фарш сырой 200 г → 10 мин. Стейк сырой 220 г → по 3 мин с каждой стороны."},
+    {id:"l7",name:"Лосось в сливочном шпинате",kcal:498,p:42,f:34,c:8,desc:"Лосось 150 г. Шпинат 120 г + сливки 30 мл + чеснок + пармезан 20 г + сл. масло 8 г.",raw:"Лосось сырой 190 г → 15 мин 200°."},
+    {id:"l8",name:"Куриная грудка + грибы + сыр",kcal:496,p:50,f:26,c:10,desc:"Грудка 170 г + грибы 120 г + чеддер 40 г. Руккола 60 г + 1 ч.л. масла.",raw:"Грудка сырая 215 г → 25 мин 180°."},
+    {id:"l9",name:"Тунец + авокадо + яйца (быстрый)",kcal:495,p:46,f:30,c:6,desc:"Тунец конс. 160 г + ½ авокадо + 2 яйца + огурец 100 г + оливки 20 г.",raw:"Без готовки — 3 минуты."},
+    {id:"l10",name:"Индейка + кабачки + фета",kcal:498,p:48,f:26,c:10,desc:"Индейка 160 г. Кабачки 150 г + фета 40 г + 1 ч.л. масла + чеснок.",raw:"Индейка сырая 200 г → 25 мин."},
+    {id:"l11",name:"Семга с кунжутом + цукини",kcal:498,p:42,f:30,c:14,desc:"Семга 160 г + соевый соус 10 г + кунжут 10 г. Цукини 150 г + 1 ч.л. кунжутного масла.",raw:"Семга сырая 200 г → замариновать 15 мин → 15 мин 200°."},
+  ],
+  snack2:[
+    {id:"s2a",name:"⚡ Экспонента (после тренировки)",kcal:150,p:30,f:1,c:6,desc:"Экспонента 250 мл. Выпить сразу после зала.",raw:"30 г белка."},
+    {id:"s2b",name:"Сыр + оливки + огурец",kcal:148,p:10,f:12,c:3,desc:"Гауда/чеддер 40 г + оливки 30 г + огурец 100 г.",raw:""},
+    {id:"s2c",name:"Яйца + авокадо",kcal:152,p:10,f:12,c:4,desc:"2 яйца вкрутую + ½ авокадо.",raw:""},
+    {id:"s2d",name:"Йогурт + тыквенные семечки",kcal:150,p:14,f:9,c:8,desc:"Греч. йогурт 150 г + тыкв. семечки 15 г.",raw:""},
+    {id:"s2e",name:"Тунец + огурец",kcal:148,p:18,f:6,c:3,desc:"Тунец конс. 100 г + огурец 120 г.",raw:""},
+    {id:"s2f",name:"Халуми + руккола",kcal:150,p:12,f:11,c:3,desc:"Халуми жареный 50 г + руккола 50 г.",raw:""},
+    {id:"s2g",name:"Творог + оливковое масло",kcal:148,p:16,f:9,c:4,desc:"Творог 5% 130 г + 1 ч.л. масла + соль + зелень.",raw:""},
+    {id:"s2h",name:"Орехи макадамия",kcal:155,p:2,f:16,c:3,desc:"Орехи макадамия 25 г.",raw:"Если жиров не хватает по дню."},
+    {id:"s2i",name:"Пармезан + оливки",kcal:148,p:9,f:12,c:2,desc:"Пармезан 35 г + оливки 40 г.",raw:""},
+  ],
+  dinner:[
+    {id:"d1",name:"Лосось + тушёный шпинат",kcal:325,p:34,f:20,c:5,desc:"Лосось 150 г. Шпинат 120 г + сл. масло 8 г + чеснок.",raw:"Лосось сырой 190 г → 15 мин 200°."},
+    {id:"d2",name:"Куриная грудка + тушёные овощи",kcal:320,p:36,f:16,c:8,desc:"Грудка 160 г. Цукини 100 г + брокколи 100 г + сл. масло 8 г + чеснок.",raw:"Грудка сырая 200 г → 25 мин 180°."},
+    {id:"d3",name:"Скумбрия + квашеная капуста",kcal:325,p:30,f:20,c:7,desc:"Скумбрия 140 г. Квашеная капуста 120 г + 1 ч.л. масла.",raw:"Скумбрия сырая 175 г → 20 мин 180°."},
+    {id:"d4",name:"Индейка + грибы в сливочном",kcal:322,p:36,f:16,c:8,desc:"Индейка 150 г. Грибы 120 г + сливки 20 мл + чеснок + пармезан 15 г.",raw:"Индейка сырая 190 г → 25 мин."},
+    {id:"d5",name:"Яйца + авокадо + руккола",kcal:318,p:18,f:24,c:6,desc:"3 яйца + ½ авокадо + руккола 80 г + 1 ч.л. масла.",raw:""},
+    {id:"d6",name:"Тунец + яйца + зелень",kcal:320,p:36,f:16,c:5,desc:"Тунец конс. 150 г + 2 яйца + огурец 100 г + оливки 20 г.",raw:""},
+    {id:"d7",name:"Говяжий фарш с овощами",kcal:328,p:32,f:18,c:10,desc:"Фарш 150 г + лук 40 г + цукини 100 г + помидор 80 г + чеснок.",raw:"Фарш сырой 165 г → тушить 12 мин."},
+    {id:"d8",name:"Семга + соус из авокадо",kcal:322,p:32,f:20,c:6,desc:"Семга 130 г. Соус: ½ авокадо + лимон + чеснок. Огурец 100 г.",raw:"Семга сырая 165 г → 15 мин 200°."},
+    {id:"d9",name:"Халуми + овощи гриль",kcal:320,p:24,f:22,c:10,desc:"Халуми 80 г. Цукини 120 г + перец 80 г + 1 ч.л. масла + руккола 50 г.",raw:"Халуми жарить сухим — по 1 мин с каждой стороны."},
+    {id:"d10",name:"Куриная грудка + шпинат с пармезаном",kcal:325,p:38,f:16,c:6,desc:"Грудка 160 г. Шпинат 120 г + пармезан 20 г + чеснок + сл. масло 6 г.",raw:"Грудка сырая 200 г → 25 мин 180°."},
+    {id:"d11",name:"Лосось + соус тахини",kcal:324,p:32,f:20,c:8,desc:"Лосось 140 г. Тахини 15 г + лимон + чеснок. Огурец 120 г + руккола 60 г.",raw:"Лосось сырой 175 г → 15 мин 200°."},
+  ],
+};
+
+const QUICK_ADDS = [
+  {name:"МСТ-масло (1 ч.л.)",kcal:42,p:0,f:5,c:0},
+  {name:"Оливковое масло (1 ч.л.)",kcal:40,p:0,f:5,c:0},
+  {name:"Сл. масло (5 г)",kcal:36,p:0,f:4,c:0},
+  {name:"Пармезан (20 г)",kcal:83,p:7,f:6,c:0},
+  {name:"½ авокадо",kcal:80,p:1,f:7,c:4},
+  {name:"Яйцо (1 шт)",kcal:77,p:6,f:5,c:1},
+  {name:"Тыкв. семечки (15 г)",kcal:85,p:4,f:7,c:2},
+  {name:"Чиа (10 г)",kcal:48,p:2,f:3,c:4},
+  {name:"Халуми (30 г)",kcal:96,p:7,f:7,c:1},
+  {name:"Оливки (20 г)",kcal:30,p:0,f:3,c:1},
+  {name:"Американо с молоком",kcal:16,p:1,f:1,c:1},
+];
+
+const DAYS_META = [
+  {name:"Пн",training:false},{name:"Вт",training:false},{name:"Ср",training:true},
+  {name:"Чт",training:false},{name:"Пт",training:true},{name:"Сб",training:false},{name:"Вс",training:false},
+];
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+function loadState(){
+  try{
+    const raw=localStorage.getItem('keto_state_v3');
+    if(raw)return JSON.parse(raw);
+  }catch(e){}
+  return {limit:1500,currentDay:(new Date().getDay()+6)%7,selections:{},extras:{},expanded:{},customDishes:[]};
+}
+function saveState(){try{localStorage.setItem('keto_state_v3',JSON.stringify(S));}catch(e){}}
+
+let S=loadState();
+let modalMealKey=null;
+let customIngredients=[];
+let searchTimeout=null;
+
+// ─── COMPUTED ─────────────────────────────────────────────────────────────────
+function getTargets(){
+  const L=S.limit;
+  const p=Math.round(L*0.32/4);
+  const f=Math.round(L*0.60/9);
+  const c=Math.round(L*0.08/4);
+  return{p,f,c};
+}
+
+function getMealTarget(mk){
+  return Math.round(S.limit * MEAL_META[mk].share);
+}
+
+function getConsumedUpTo(mk){
+  // kcal consumed in meals BEFORE mk in order (including extras logged against those meals)
+  let k=0,p=0,f=0,c=0;
+  const sel=S.selections[S.currentDay]||{};
+  const ext=S.extras[S.currentDay]||[];
+  const order=MEAL_KEYS;
+  for(const m of order){
+    if(m===mk)break;
+    const id=sel[m];
+    if(id){
+      const opt=findOption(m,id);
+      if(opt){k+=opt.kcal;p+=opt.p;f+=opt.f;c+=opt.c;}
+    }
+  }
+  // all extras
+  ext.forEach(e=>{k+=e.kcal;p+=(e.p||0);f+=(e.f||0);c+=(e.c||0);});
+  return{k,p,f,c};
+}
+
+function totals(){
+  let k=0,p=0,f=0,c=0;
+  const sel=S.selections[S.currentDay]||{};
+  const ext=S.extras[S.currentDay]||[];
+  MEAL_KEYS.forEach(mk=>{
+    const id=sel[mk];
+    if(id){const o=findOption(mk,id);if(o){k+=o.kcal;p+=o.p;f+=o.f;c+=o.c;}}
+  });
+  ext.forEach(e=>{k+=e.kcal;p+=(e.p||0);f+=(e.f||0);c+=(e.c||0);});
+  return{k,p,f,c};
+}
+
+function extraTotal(){
+  let k=0,p=0,f=0,c=0;
+  const ext=S.extras[S.currentDay]||[];
+  ext.forEach(e=>{k+=e.kcal;p+=(e.p||0);f+=(e.f||0);c+=(e.c||0);});
+  return{k,p,f,c};
+}
+
+function remainingAfterConsumed(){
+  // remaining kcal for unselected future meals after accounting for extras
+  const t=totals();
+  return S.limit - t.k;
+}
+
+function adjustedMealTarget(mk){
+  // If extras exist, recalculate target for remaining unselected meals
+  const ext=extraTotal();
+  if(ext.k===0)return getMealTarget(mk);
+  const sel=S.selections[S.currentDay]||{};
+  // Count unselected meal shares
+  const unselected=MEAL_KEYS.filter(m=>!sel[m]);
+  if(!unselected.includes(mk))return getMealTarget(mk);
+  const totalUnselShare=unselected.reduce((a,m)=>a+MEAL_META[m].share,0);
+  const selectedKcal=MEAL_KEYS.filter(m=>sel[m]).reduce((a,m)=>{
+    const o=findOption(m,sel[m]);return a+(o?o.kcal:0);
+  },0);
+  const remaining=S.limit - selectedKcal - ext.k;
+  const myShare=MEAL_META[mk].share/totalUnselShare;
+  return Math.max(0,Math.round(remaining*myShare));
+}
+
+function isAdjusted(mk){
+  const ext=extraTotal();
+  if(ext.k===0)return false;
+  const sel=S.selections[S.currentDay]||{};
+  return !sel[mk];
+}
+
+function findOption(mk,id){
+  if(id&&id.startsWith('custom_')){
+    return S.customDishes.find(d=>d.id===id)||null;
+  }
+  const arr=PRESET_OPTIONS[mk]||[];
+  return arr.find(o=>o.id===id)||null;
+}
+
+function getAllOptions(mk){
+  const customs=S.customDishes.filter(d=>d.mealKey===mk);
+  return [...(PRESET_OPTIONS[mk]||[]),...customs];
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function render(){
+  renderHeader();
+  renderMacros();
+  renderBody();
+  renderBottom();
+  saveState();
+}
+
+function renderHeader(){
+  const dr=document.getElementById('day-row');
+  dr.innerHTML=DAYS_META.map((d,i)=>`
+    <button class="day-btn${i===S.currentDay?' active':''}${d.training?' training':''}" onclick="selDay(${i})">${d.name}</button>
+  `).join('');
+  const now=new Date();
+  document.getElementById('hdate').textContent=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('kcal-limit').value=S.limit;
+  document.getElementById('klimit-show').textContent=S.limit;
+  const T=getTargets();
+  document.getElementById('pt').textContent=T.p;
+  document.getElementById('ft').textContent=T.f;
+  document.getElementById('ct').textContent=T.c;
+}
+
+function renderMacros(){
+  const t=totals();
+  const T=getTargets();
+  const over=t.k>S.limit;
+  document.getElementById('kn').textContent=t.k;
+  const kb=document.getElementById('kbar');
+  kb.style.width=Math.min(t.k/S.limit*100,100)+'%';
+  kb.className='bar-fill'+(over?' over':'');
+  document.getElementById('pn').textContent=t.p;
+  document.getElementById('fn').textContent=t.f;
+  document.getElementById('cn').textContent=t.c;
+  function setMB(id,cls,val,max){
+    const el=document.getElementById(id);
+    el.style.width=Math.min(val/max*100,100)+'%';
+    el.className='mc-bf '+cls+(val>max?' over':'');
+  }
+  setMB('pb','p',t.p,T.p);
+  setMB('fb','f',t.f,T.f);
+  setMB('cb','c',t.c,T.c);
+}
+
+function renderBottom(){
+  const t=totals();
+  const over=t.k>S.limit;
+  const bk=document.getElementById('botk');
+  bk.textContent=t.k+' ккал';
+  bk.className='bot-k'+(over?' over':'');
+  const br=document.getElementById('botr');
+  const diff=S.limit-t.k;
+  if(diff>0){br.textContent='осталось '+diff+' ккал';br.className='bot-r ok';}
+  else if(diff===0){br.textContent='норма выполнена ✓';br.className='bot-r ok';}
+  else{br.textContent='превышено на '+Math.abs(diff)+' ккал';br.className='bot-r over';}
+}
+
+function renderBody(){
+  const di=S.currentDay;
+  const day=DAYS_META[di];
+  const sel=S.selections[di]||{};
+  const ext=S.extras[di]||[];
+  let html='';
+
+  if(day.training)html+=`<div class="train-note">⚡ День тренировки — выбери Экспоненту в перекусе 2</div>`;
+  html+=`<div class="tip"><b>Электролиты:</b> морская соль во все блюда, вода с лимоном. Магний: тыквенные семечки, шпинат. Калий: авокадо, руккола.</div>`;
+  html+=`<div class="slbl">Приёмы пищи</div>`;
+
+  MEAL_KEYS.forEach(mk=>{
+    const meta=MEAL_META[mk];
+    const sid=sel[mk];
+    const sopt=sid?findOption(mk,sid):null;
+    const isOpen=S.expanded[mk];
+    const adjTarget=adjustedMealTarget(mk);
+    const originalTarget=getMealTarget(mk);
+    const adj=isAdjusted(mk);
+    const adjScale=adj&&sopt?(adjTarget/originalTarget):1;
+
+    html+=`<div class="meal">`;
+
+    if(adj&&sopt){
+      const adjK=Math.round(sopt.kcal*adjScale);
+      html+=`<div class="adj-banner"><span>⚖️ Скорректировано из-за доп. еды</span><span>${adjK} ккал (было ${sopt.kcal})</span></div>`;
+    }
+
+    html+=`<div class="meal-head" onclick="togMeal('${mk}')">
+      <div class="meal-left">
+        <div class="meal-ico" style="background:${meta.bg}">${meta.icon}</div>
+        <div class="meal-info">
+          <div class="meal-type">${meta.name}</div>
+          <div class="meal-chosen">${sopt?sopt.name:'Выбрать блюдо'}</div>
+        </div>
+      </div>
+      <div class="meal-right">
+        <div>
+          <div class="meal-kcal">${sopt?sopt.kcal:adjTarget}</div>
+          ${adj?`<div class="meal-adj">цель: ${adjTarget} ккал</div>`:`<div style="font-size:10px;color:var(--t3)">цель: ${adjTarget}</div>`}
+        </div>
+        <span class="chev${isOpen?' open':''}">▾</span>
+      </div>
+    </div>`;
+
+    html+=`<div class="opts${isOpen?' open':''}">`;
+    getAllOptions(mk).forEach(o=>{
+      const isCustom=o.id&&o.id.startsWith('custom_');
+      html+=`<div class="opt${sid===o.id?' sel':''}${isCustom?' custom-opt':''}" onclick="pickOpt('${mk}','${o.id}')">
+        <div class="opt-h">
+          <div class="opt-n">${isCustom?'★ ':''} ${o.name}</div>
+          <div class="opt-k">${o.kcal}</div>
+        </div>
+        <div class="opt-d">${o.desc||''}</div>
+        ${o.raw?`<div class="opt-raw">${o.raw}</div>`:''}
+        <div class="opt-m">
+          <div class="om">Б <b>${o.p}</b></div>
+          <div class="om">Ж <b>${o.f}</b></div>
+          <div class="om">У <b>${o.c}</b></div>
+        </div>
+      </div>`;
+    });
+    html+=`<button class="add-custom-btn" onclick="openModal('${mk}')">+ Добавить своё блюдо</button>`;
+    html+=`</div></div>`;
+  });
+
+  // Extra food
+  html+=`<div class="slbl">Съела вне меню</div>
+  <div class="extra-box">
+    <div class="extra-h">Добавить продукт</div>
+    <div class="elabels">
+      <div class="elbl">Название</div><div class="elbl">Ккал</div>
+      <div class="elbl">Б</div><div class="elbl">Ж</div><div class="elbl">У</div><div></div>
+    </div>
+    <div class="egrid">
+      <input class="ei" id="en" placeholder="Пицца, суп..."/>
+      <input class="ei" id="ek" placeholder="ккал" type="number" min="0"/>
+      <input class="ei" id="ep" placeholder="0" type="number" min="0"/>
+      <input class="ei" id="ef" placeholder="0" type="number" min="0"/>
+      <input class="ei" id="ec" placeholder="0" type="number" min="0"/>
+      <button class="ebtn" onclick="addEx()">+</button>
+    </div>
+    <div class="qrow">${QUICK_ADDS.map(q=>`<div class="qchip" onclick='addQ(${JSON.stringify(q)})'>${q.name}</div>`).join('')}</div>
+    ${ext.length?`<div class="elog">${ext.map((e,i)=>`
+      <div class="elog-i">
+        <div><div class="elog-n">${e.name}</div><div class="elog-m">Б ${e.p||0} · Ж ${e.f||0} · У ${e.c||0}</div></div>
+        <div class="elog-r"><span class="elog-k">+${e.kcal}</span><button class="edel" onclick="delEx(${i})">×</button></div>
+      </div>`).join('')}</div>`:''}
+  </div>`;
+
+  // Shopping list
+  const shopCats=buildShop(di);
+  const allSel=MEAL_KEYS.every(mk=>!!(sel[mk]));
+  html+=`<div class="slbl">Список продуктов</div>
+  <div class="shop-box">
+    <div class="shop-t">Что купить ${allSel?'<span class="shop-badge">Всё выбрано ✓</span>':''}</div>
+    <div class="shop-hint">${Object.keys(shopCats).length?'Для выбранных блюд':'Выбери блюда — появится список'}</div>
+    ${Object.entries(shopCats).map(([cat,items])=>`
+      <div class="shop-cat">
+        <div class="shop-cat-n">${cat}</div>
+        ${items.map(i=>`<div class="shop-item"><span class="shop-in">${i.n}</span><span class="shop-iq">${i.q}</span></div>`).join('')}
+      </div>`).join('')||`<div class="shop-empty">Список появится когда выберешь блюда</div>`}
+  </div>`;
+
+  document.getElementById('scroll-body').innerHTML=html;
+}
+
+function buildShop(di){
+  const sel=S.selections[di]||{};
+  const cats={};
+  const add=(cat,n,q)=>{
+    if(!cats[cat])cats[cat]=[];
+    if(!cats[cat].find(x=>x.n===n))cats[cat].push({n,q});
+  };
+
+  const SHOP_DATA = {
+    b1:[{cat:"Рыба/мясо",n:"Яйца",q:"3 шт"},{cat:"Сыры",n:"Халуми",q:"50 г"},{cat:"Масла",n:"МСТ-масло",q:"10 г"},{cat:"Масла",n:"Сливочное масло",q:"5 г"},{cat:"Зелень",n:"Шпинат",q:"60 г"}],
+    b2:[{cat:"Рыба/мясо",n:"Яйца",q:"3 шт"},{cat:"Масла",n:"МСТ-масло",q:"10 г"},{cat:"Овощи",n:"Авокадо",q:"½ шт"},{cat:"Овощи",n:"Помидоры черри",q:"60 г"}],
+    b3:[{cat:"Рыба/мясо",n:"Лосось слабосолёный",q:"70 г"},{cat:"Рыба/мясо",n:"Яйца",q:"2 шт"},{cat:"Масла",n:"МСТ-масло",q:"10 г"},{cat:"Зелень",n:"Руккола",q:"40 г"}],
+    b4:[{cat:"Молочное",n:"Греческий йогурт 2%",q:"200 г"},{cat:"Семена",n:"Семена чиа",q:"15 г"},{cat:"Семена",n:"Тыквенные семечки",q:"15 г"},{cat:"Масла",n:"МСТ-масло",q:"5 г"},{cat:"Овощи",n:"Авокадо",q:"½ шт"}],
+    b5:[{cat:"Рыба/мясо",n:"Яйца",q:"3 шт"},{cat:"Сыры",n:"Пармезан",q:"20 г"},{cat:"Сыры",n:"Моцарелла",q:"30 г"},{cat:"Сыры",n:"Чеддер",q:"20 г"},{cat:"Масла",n:"МСТ-масло + сл. масло",q:"5+8 г"}],
+    b6:[{cat:"Молочное",n:"Творог 5%",q:"150 г"},{cat:"Семена",n:"Семена льна",q:"10 г"},{cat:"Семена",n:"Тыквенные семечки",q:"15 г"},{cat:"Овощи",n:"Авокадо",q:"½ шт"},{cat:"Масла",n:"МСТ-масло",q:"10 г"}],
+    b7:[{cat:"Рыба/мясо",n:"Яйца",q:"2 шт"},{cat:"Сыры",n:"Халуми",q:"60 г"},{cat:"Зелень",n:"Руккола",q:"50 г"},{cat:"Масла",n:"Оливковое масло",q:"1 ч.л."}],
+    b8:[{cat:"Рыба/мясо",n:"Яйца",q:"3 шт"},{cat:"Рыба/мясо",n:"Ветчина индейки",q:"50 г"},{cat:"Масла",n:"МСТ + сл. масло",q:"10+5 г"},{cat:"Овощи",n:"Перец сладкий",q:"50 г"}],
+    b9:[{cat:"Рыба/мясо",n:"Яйца",q:"3 шт"},{cat:"Рыба/мясо",n:"Тунец консервы",q:"60 г"},{cat:"Овощи",n:"Авокадо",q:"½ шт"},{cat:"Масла",n:"МСТ-масло",q:"10 г"}],
+    b10:[{cat:"Мука",n:"Миндальная мука",q:"40 г"},{cat:"Рыба/мясо",n:"Яйца",q:"2 шт"},{cat:"Молочное",n:"Творог 5%",q:"50 г"},{cat:"Молочное",n:"Греческий йогурт 2%",q:"80 г"},{cat:"Семена",n:"Семена чиа",q:"10 г"}],
+    b11:[{cat:"Рыба/мясо",n:"Яйца",q:"3 шт"},{cat:"Сыры",n:"Пармезан",q:"30 г"},{cat:"Зелень",n:"Шпинат",q:"80 г"},{cat:"Масла",n:"МСТ + сл. масло",q:"10+8 г"}],
+    s1a:[{cat:"Сыры",n:"Чеддер или гауда",q:"40 г"},{cat:"Овощи",n:"Огурец",q:"120 г"}],
+    s1b:[{cat:"Овощи",n:"Авокадо",q:"½ шт"},{cat:"Семена",n:"Тыквенные семечки",q:"20 г"}],
+    s1c:[{cat:"Рыба/мясо",n:"Тунец консервы",q:"1 банка"},{cat:"Овощи",n:"Авокадо",q:"½ шт"}],
+    s1d:[{cat:"Сыры",n:"Халуми",q:"50 г"},{cat:"Зелень",n:"Руккола",q:"50 г"}],
+    s1e:[{cat:"Рыба/мясо",n:"Яйца",q:"2 шт"},{cat:"Прочее",n:"Оливки",q:"30 г"}],
+    s1f:[{cat:"Молочное",n:"Греческий йогурт 2%",q:"150 г"},{cat:"Семена",n:"Лён + тыкв. семечки",q:"10+10 г"}],
+    s1g:[{cat:"Молочное",n:"Творог 5%",q:"130 г"},{cat:"Масла",n:"Оливковое масло",q:"1 ч.л."}],
+    s1h:[{cat:"Сыры",n:"Пармезан",q:"30 г"},{cat:"Орехи",n:"Орехи макадамия",q:"15 г"}],
+    s1i:[{cat:"Семена",n:"Семена чиа",q:"25 г"},{cat:"Молочное",n:"Безлактозное молоко",q:"100 мл"}],
+    s1j:[{cat:"Сыры",n:"Моцарелла мини",q:"60 г"},{cat:"Овощи",n:"Помидоры черри",q:"80 г"}],
+    l1:[{cat:"Рыба/мясо",n:"Лосось",q:"200 г (сырой)"},{cat:"Зелень",n:"Руккола",q:"80 г"},{cat:"Овощи",n:"Помидоры черри + огурец",q:"100+100 г"},{cat:"Овощи",n:"Авокадо",q:"½ шт"},{cat:"Сыры",n:"Пармезан",q:"20 г"},{cat:"Масла",n:"Оливковое масло",q:"2 ч.л."}],
+    l2:[{cat:"Рыба/мясо",n:"Куриная грудка",q:"220 г (сырая)"},{cat:"Сыры",n:"Халуми",q:"50 г"},{cat:"Зелень",n:"Руккола",q:"80 г"},{cat:"Овощи",n:"Огурец + помидор",q:"100+80 г"},{cat:"Масла",n:"Оливковое масло",q:"1.5 ч.л."}],
+    l3:[{cat:"Рыба/мясо",n:"Индейка",q:"215 г (сырая)"},{cat:"Рыба/мясо",n:"Яйца",q:"2 шт"},{cat:"Овощи",n:"Пекинская капуста + огурец",q:"100+100 г"},{cat:"Овощи",n:"Авокадо",q:"½ шт"}],
+    l4:[{cat:"Рыба/мясо",n:"Тунец консервы",q:"1 большая банка"},{cat:"Рыба/мясо",n:"Яйца",q:"2 шт"},{cat:"Зелень",n:"Руккола",q:"80 г"},{cat:"Овощи",n:"Черри + перец",q:"100+80 г"},{cat:"Прочее",n:"Оливки",q:"30 г"}],
+    l5:[{cat:"Рыба/мясо",n:"Скумбрия",q:"190 г (сырая)"},{cat:"Овощи",n:"Авокадо",q:"½ шт"},{cat:"Зелень",n:"Руккола",q:"80 г"},{cat:"Семена",n:"Тыквенные семечки",q:"15 г"}],
+    l6:[{cat:"Рыба/мясо",n:"Говядина",q:"200 г (сырая)"},{cat:"Овощи",n:"Брокколи",q:"150 г"},{cat:"Сыры",n:"Пармезан",q:"25 г"},{cat:"Масла",n:"Сливочное масло",q:"8 г"}],
+    l7:[{cat:"Рыба/мясо",n:"Лосось",q:"190 г (сырой)"},{cat:"Зелень",n:"Шпинат",q:"120 г"},{cat:"Молочное",n:"Сливки 20%",q:"30 мл"},{cat:"Сыры",n:"Пармезан",q:"20 г"},{cat:"Масла",n:"Сливочное масло",q:"8 г"}],
+    l8:[{cat:"Рыба/мясо",n:"Куриная грудка",q:"215 г (сырая)"},{cat:"Овощи",n:"Грибы шампиньоны",q:"120 г"},{cat:"Сыры",n:"Чеддер",q:"40 г"}],
+    l9:[{cat:"Рыба/мясо",n:"Тунец консервы",q:"1 большая банка"},{cat:"Рыба/мясо",n:"Яйца",q:"2 шт"},{cat:"Овощи",n:"Авокадо + огурец",q:"½+100 г"},{cat:"Прочее",n:"Оливки",q:"20 г"}],
+    l10:[{cat:"Рыба/мясо",n:"Индейка",q:"200 г (сырая)"},{cat:"Овощи",n:"Кабачок",q:"150 г"},{cat:"Сыры",n:"Фета",q:"40 г"}],
+    l11:[{cat:"Рыба/мясо",n:"Семга",q:"200 г (сырая)"},{cat:"Овощи",n:"Цукини",q:"150 г"},{cat:"Прочее",n:"Кунжут + соевый соус",q:"10+10 г"}],
+    s2a:[{cat:"Напитки",n:"Экспонента",q:"1 бутылка 250 мл"}],
+    s2b:[{cat:"Сыры",n:"Гауда/чеддер",q:"40 г"},{cat:"Прочее",n:"Оливки",q:"30 г"},{cat:"Овощи",n:"Огурец",q:"100 г"}],
+    s2c:[{cat:"Рыба/мясо",n:"Яйца",q:"2 шт"},{cat:"Овощи",n:"Авокадо",q:"½ шт"}],
+    s2d:[{cat:"Молочное",n:"Греческий йогурт 2%",q:"150 г"},{cat:"Семена",n:"Тыквенные семечки",q:"15 г"}],
+    s2e:[{cat:"Рыба/мясо",n:"Тунец консервы",q:"1 банка"},{cat:"Овощи",n:"Огурец",q:"120 г"}],
+    s2f:[{cat:"Сыры",n:"Халуми",q:"50 г"},{cat:"Зелень",n:"Руккола",q:"50 г"}],
+    s2g:[{cat:"Молочное",n:"Творог 5%",q:"130 г"},{cat:"Масла",n:"Оливковое масло",q:"1 ч.л."}],
+    s2h:[{cat:"Орехи",n:"Орехи макадамия",q:"25 г"}],
+    s2i:[{cat:"Сыры",n:"Пармезан",q:"35 г"},{cat:"Прочее",n:"Оливки",q:"40 г"}],
+    d1:[{cat:"Рыба/мясо",n:"Лосось",q:"190 г (сырой)"},{cat:"Зелень",n:"Шпинат",q:"120 г"},{cat:"Масла",n:"Сливочное масло",q:"8 г"}],
+    d2:[{cat:"Рыба/мясо",n:"Куриная грудка",q:"200 г (сырая)"},{cat:"Овощи",n:"Цукини + брокколи",q:"100+100 г"},{cat:"Масла",n:"Сливочное масло",q:"8 г"}],
+    d3:[{cat:"Рыба/мясо",n:"Скумбрия",q:"175 г (сырая)"},{cat:"Прочее",n:"Квашеная капуста",q:"120 г"}],
+    d4:[{cat:"Рыба/мясо",n:"Индейка",q:"190 г (сырая)"},{cat:"Овощи",n:"Грибы шампиньоны",q:"120 г"},{cat:"Молочное",n:"Сливки 20%",q:"20 мл"},{cat:"Сыры",n:"Пармезан",q:"15 г"}],
+    d5:[{cat:"Рыба/мясо",n:"Яйца",q:"3 шт"},{cat:"Овощи",n:"Авокадо",q:"½ шт"},{cat:"Зелень",n:"Руккола",q:"80 г"}],
+    d6:[{cat:"Рыба/мясо",n:"Тунец консервы",q:"1 банка"},{cat:"Рыба/мясо",n:"Яйца",q:"2 шт"},{cat:"Овощи",n:"Огурец",q:"100 г"},{cat:"Прочее",n:"Оливки",q:"20 г"}],
+    d7:[{cat:"Рыба/мясо",n:"Говяжий фарш",q:"165 г (сырой)"},{cat:"Овощи",n:"Цукини + помидор + лук",q:"100+80+40 г"}],
+    d8:[{cat:"Рыба/мясо",n:"Семга",q:"165 г (сырая)"},{cat:"Овощи",n:"Авокадо + огурец",q:"½+100 г"}],
+    d9:[{cat:"Сыры",n:"Халуми",q:"80 г"},{cat:"Овощи",n:"Цукини + перец",q:"120+80 г"},{cat:"Зелень",n:"Руккола",q:"50 г"}],
+    d10:[{cat:"Рыба/мясо",n:"Куриная грудка",q:"200 г (сырая)"},{cat:"Зелень",n:"Шпинат",q:"120 г"},{cat:"Сыры",n:"Пармезан",q:"20 г"},{cat:"Масла",n:"Сливочное масло",q:"6 г"}],
+    d11:[{cat:"Рыба/мясо",n:"Лосось",q:"175 г (сырой)"},{cat:"Прочее",n:"Тахини",q:"15 г"},{cat:"Овощи",n:"Огурец",q:"120 г"},{cat:"Зелень",n:"Руккола",q:"60 г"}],
+  };
+
+  const sel2=S.selections[di]||{};
+  MEAL_KEYS.forEach(mk=>{
+    const id=sel2[mk];
+    if(!id)return;
+    if(id.startsWith('custom_')){
+      const dish=S.customDishes.find(d=>d.id===id);
+      if(dish&&dish.ingredients){
+        dish.ingredients.forEach(ing=>{
+          add(ing.food.cat||'Прочее',ing.food.n,ing.grams+'г');
+        });
+      }
+      return;
+    }
+    const items=SHOP_DATA[id]||[];
+    items.forEach(i=>add(i.cat,i.n,i.q));
+  });
+  return cats;
+}
+
+// ─── ACTIONS ──────────────────────────────────────────────────────────────────
+function selDay(i){S.currentDay=i;S.expanded={};render();}
+function onLimitChange(){
+  const v=parseInt(document.getElementById('kcal-limit').value)||1500;
+  S.limit=Math.max(800,Math.min(3000,v));
+  render();
+}
+function togMeal(mk){S.expanded[mk]=!S.expanded[mk];render();}
+function pickOpt(mk,id){
+  if(!S.selections[S.currentDay])S.selections[S.currentDay]={};
+  if(S.selections[S.currentDay][mk]===id)delete S.selections[S.currentDay][mk];
+  else{S.selections[S.currentDay][mk]=id;S.expanded[mk]=false;}
+  render();
+  const o=findOption(mk,id);
+  if(o&&(S.selections[S.currentDay]||{})[mk]===id)showToast('✓ '+o.name);
+}
+function addEx(){
+  const n=document.getElementById('en').value.trim();
+  const k=parseInt(document.getElementById('ek').value)||0;
+  const p=parseInt(document.getElementById('ep').value)||0;
+  const f=parseInt(document.getElementById('ef').value)||0;
+  const c=parseInt(document.getElementById('ec').value)||0;
+  if(!n||!k){showToast('Введи название и калории');return;}
+  if(!S.extras[S.currentDay])S.extras[S.currentDay]=[];
+  S.extras[S.currentDay].push({name:n,kcal:k,p,f,c});
+  ['en','ek','ep','ef','ec'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  render();showToast('+'+k+' ккал добавлено');
+}
+function addQ(q){
+  if(!S.extras[S.currentDay])S.extras[S.currentDay]=[];
+  S.extras[S.currentDay].push({...q});
+  render();showToast('+'+q.kcal+' ккал — '+q.name);
+}
+function delEx(i){
+  if(S.extras[S.currentDay])S.extras[S.currentDay].splice(i,1);
+  render();
+}
+function resetDay(){
+  S.selections[S.currentDay]={};S.extras[S.currentDay]=[];S.expanded={};
+  render();showToast('День сброшен');
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ─── CUSTOM DISH MODAL ───────────────────────────────────────────────────────
+function openModal(mk){
+  modalMealKey=mk;
+  customIngredients=[];
+  renderModal();
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal(){
+  document.getElementById('overlay').classList.remove('open');
+  modalMealKey=null;customIngredients=[];
+}
+document.getElementById('overlay').addEventListener('click',function(e){
+  if(e.target===this)closeModal();
+});
+
+function renderModal(){
+  const mealName=modalMealKey?MEAL_META[modalMealKey].name:'';
+  const customCalc=calcCustom();
+  document.getElementById('modal-body').innerHTML=`
+    <div class="field-lbl">Название блюда</div>
+    <input class="finp" id="cdname" placeholder="Например: Омлет с брокколи и фетой"/>
+
+    <div class="field-lbl">Приём пищи</div>
+    <select class="meal-select" id="cdmeal">
+      ${MEAL_KEYS.map(mk=>`<option value="${mk}"${mk===modalMealKey?' selected':''}>${MEAL_META[mk].name}</option>`).join('')}
+    </select>
+
+    <div class="field-lbl">Ингредиенты</div>
+    <div class="ing-search-wrap">
+      <input class="ing-search" id="ing-search" placeholder="Поиск продукта (лосось, яйца, шпинат...)" oninput="searchIng(this.value)"/>
+      <div class="ing-dropdown" id="ing-dropdown" style="display:none"></div>
+    </div>
+    <div class="ing-list" id="ing-list">${renderIngList()}</div>
+    <div class="calc-preview">
+      <div class="cp-item"><div class="cp-lbl">Ккал</div><div class="cp-val k">${customCalc.k}</div></div>
+      <div class="cp-item"><div class="cp-lbl">Белок</div><div class="cp-val p">${customCalc.p} г</div></div>
+      <div class="cp-item"><div class="cp-lbl">Жиры</div><div class="cp-val f">${customCalc.f} г</div></div>
+      <div class="cp-item"><div class="cp-lbl">Углеводы</div><div class="cp-val c">${customCalc.c} г</div></div>
+    </div>
+  `;
+}
+
+function renderIngList(){
+  if(!customIngredients.length)return '<div style="font-size:12px;color:var(--t3);padding:8px 0;">Добавь ингредиенты через поиск выше</div>';
+  return customIngredients.map((ing,i)=>`
+    <div class="ing-item">
+      <div class="ing-name">${ing.food.n}</div>
+      <input class="ing-gram" type="number" min="1" value="${ing.grams}" onchange="updateGrams(${i},this.value)" placeholder="г"/>
+      <button class="ing-del" onclick="removeIng(${i})">×</button>
+    </div>`).join('');
+}
+
+function calcCustom(){
+  let k=0,p=0,f=0,c=0;
+  customIngredients.forEach(ing=>{
+    const ratio=ing.grams/100;
+    k+=Math.round(ing.food.k*ratio);
+    p+=Math.round(ing.food.p*ratio);
+    f+=Math.round(ing.food.f*ratio);
+    c+=Math.round(ing.food.c*ratio);
+  });
+  return{k,p,f,c};
+}
+
+function searchIng(q){
+  clearTimeout(searchTimeout);
+  searchTimeout=setTimeout(()=>{
+    const dd=document.getElementById('ing-dropdown');
+    if(!q||q.length<1){dd.style.display='none';return;}
+    const ql=q.toLowerCase();
+    const results=FOOD_DB.filter(f=>f.n.toLowerCase().includes(ql)).slice(0,12);
+    if(!results.length){dd.style.display='none';return;}
+    dd.innerHTML=results.map(f=>`
+      <div class="ing-opt" onclick="addIng(${FOOD_DB.indexOf(f)})">
+        <div>${f.n}</div>
+        <div class="ing-macros">${f.cat} · ${f.k} ккал · Б ${f.p} · Ж ${f.f} · У ${f.c} (на 100г)</div>
+      </div>`).join('');
+    dd.style.display='block';
+  },150);
+}
+
+function addIng(idx){
+  const food=FOOD_DB[idx];
+  const existing=customIngredients.findIndex(i=>i.food.n===food.n);
+  if(existing>=0){showToast(food.n+' уже добавлен');return;}
+  customIngredients.push({food,grams:100});
+  document.getElementById('ing-search').value='';
+  document.getElementById('ing-dropdown').style.display='none';
+  renderModal();
+}
+
+function updateGrams(i,v){
+  customIngredients[i].grams=Math.max(1,parseInt(v)||1);
+  const calc=calcCustom();
+  const prev=document.querySelector('.calc-preview');
+  if(prev){
+    prev.innerHTML=`
+      <div class="cp-item"><div class="cp-lbl">Ккал</div><div class="cp-val k">${calc.k}</div></div>
+      <div class="cp-item"><div class="cp-lbl">Белок</div><div class="cp-val p">${calc.p} г</div></div>
+      <div class="cp-item"><div class="cp-lbl">Жиры</div><div class="cp-val f">${calc.f} г</div></div>
+      <div class="cp-item"><div class="cp-lbl">Углеводы</div><div class="cp-val c">${calc.c} г</div></div>`;
+  }
+}
+
+function removeIng(i){
+  customIngredients.splice(i,1);
+  renderModal();
+}
+
+function saveCustomDish(){
+  const name=(document.getElementById('cdname')||{}).value?.trim();
+  const mealKey=(document.getElementById('cdmeal')||{}).value||modalMealKey;
+  if(!name){showToast('Введи название блюда');return;}
+  if(!customIngredients.length){showToast('Добавь хотя бы один ингредиент');return;}
+  const calc=calcCustom();
+  const id='custom_'+Date.now();
+  const ingDesc=customIngredients.map(i=>i.food.n+' '+i.grams+'г').join(', ');
+  const dish={
+    id,mealKey,name,
+    kcal:calc.k,p:calc.p,f:calc.f,c:calc.c,
+    desc:ingDesc,raw:'',
+    ingredients:customIngredients.map(i=>({food:i.food,grams:i.grams}))
+  };
+  S.customDishes.push(dish);
+  closeModal();
+  render();
+  showToast('★ Блюдо сохранено!');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
